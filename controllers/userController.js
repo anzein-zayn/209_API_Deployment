@@ -1,66 +1,74 @@
-const db = require("../models");
-const bcrypt = require("bcrypt");
+const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const User = db.User;
+const db = require("../models");
+
+const JWT_SECRET = process.env.JWT_SECRET || "secret_key_praktikum";
 
 async function register(req, res) {
+  const { email, password } = req.body;
   try {
-    const { email, password } = req.body;
     if (!email || !password) {
-      return res.status(400).json({ message: "Email dan password wajib diisi." });
+      return res.status(400).json({ error: "Email and password are required" });
     }
 
-    const existingUser = await User.findOne({ where: { email } });
+    const existingUser = await db.User.findOne({ where: { email } });
     if (existingUser) {
-      return res.status(409).json({ message: "Email sudah terdaftar" });
+      return res.status(409).json({ error: "Email already registered" });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const user = await User.create({
+    const newUser = await db.User.create({
       email,
       password: hashedPassword,
     });
+
     return res.status(201).json({
-      message: "Registrasi berhasil",
-      data: { id: user.id, email: user.email },
+      message: "User registered successfully",
+      user: {
+        id: newUser.id,
+        email: newUser.email,
+      },
     });
   } catch (err) {
-    return res.status(500).json({ message: err.message });
+    console.error("Error registering user:", err.message);
+    return res.status(500).json({ error: "Failed to register user" });
   }
 }
 
 async function login(req, res) {
+  const { email, password } = req.body;
   try {
-    const { email, password } = req.body;
     if (!email || !password) {
-      return res
-        .status(400)
-        .json({ message: "Email dan password wajib diisi." });
+      return res.status(400).json({ error: "Email and password are required" });
     }
-    const user = await User.findOne({ where: { email } });
+
+    const user = await db.User.findOne({ where: { email } });
     if (!user) {
-      return res.status(401).json({ message: "Email atau password salah" });
+      return res.status(401).json({ error: "Invalid email or password" });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(401).json({ message: "Email atau password salah" });
+      return res.status(401).json({ error: "Invalid email or password" });
     }
 
     const token = jwt.sign(
-      {
-        id: user.id, 
-        email: user.email
-      },
-        process.env.JWT_SECRET,
-      {
-        expiresIn: process.env.JWT_EXPIRES,
-      },
+      { id: user.id, email: user.email },
+      JWT_SECRET,
+      { expiresIn: "1d" }
     );
-    return res.status(200).json({message: "Login Berhasil.", token});
+
+    return res.status(200).json({
+      message: "Login successful",
+      token,
+    });
   } catch (err) {
-    return res.status(500).json({ message: err.message });
+    console.error("Error logging in:", err.message);
+    return res.status(500).json({ error: "Failed to login" });
   }
 }
 
-module.exports = { login, register };
+module.exports = {
+  register,
+  login,
+};

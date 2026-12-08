@@ -1,29 +1,53 @@
-require("dotenv").config();
-const express = require("express");
-const connectDatabase = require("./config/db");
+require('dotenv').config();
+
+const express = require('express');
+const connectDatabase = require('./config/db');
+
 const app = express();
-const PORT = process.env.PORT;
+const port = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.get("/", (req, res) => {
-  res.json({
-    message: "API perpustakaan berjalan.",
-    endpoints: {
-      komik: "/api/komik",
-      register: "/api/register",
-      login: "/api/login",
-    },
-  });
+let databaseReady = false;
+let databasePromise = null;
+
+app.use(async (req, res, next) => {
+    try {
+        if (!databaseReady) {
+            if (!databasePromise) {
+                databasePromise = connectDatabase();
+            }
+
+            await databasePromise;
+            databaseReady = true;
+        }
+
+        next();
+    } catch (error) {
+        console.error('Database initialization failed:', error.message);
+
+        databasePromise = null;
+
+        return res.status(500).json({ error: 'Database initialization failed' });
+    }
 });
 
 app.use("/api", require("./routes/api"));
 
-async function startServer() {
-  await connectDatabase();
-  app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
-  });
+if (require.main === module) {
+    databasePromise = connectDatabase();
+    databasePromise
+        .then(() => {
+            databaseReady = true;
+            app.listen(port, () => {
+                console.log(`Server is running on http://localhost:${port}`);
+            });
+        })
+        .catch((error) => {
+            console.error('Database initialization failed:', error.message);
+            process.exitCode = 1;
+        });
 }
-startServer();
+
+module.exports = app;
