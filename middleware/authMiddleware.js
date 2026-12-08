@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const JWT_SECRET = require("../config/jwt");
 
 const authMiddleware = (req, res, next) => {
   try {
@@ -14,7 +15,7 @@ const authMiddleware = (req, res, next) => {
         message: "Format token tidak valid.",
       });
     }
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET);
     req.user = decoded;
     next();
   } catch (error) {

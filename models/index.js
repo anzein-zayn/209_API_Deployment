@@ -7,15 +7,14 @@ const pg = require('pg');
 const process = require('process');
 const basename = path.basename(__filename);
 const env = process.env.NODE_ENV || 'development';
-const config = require(__dirname + '/../config/config.js')[env];
+const config = require(__dirname + '/../config/config.js')[env] || {};
 const db = {};
 
 let sequelize;
 
-if (config.use_env_variable) {
-  const connectionUrl = process.env[config.use_env_variable];
-
-  const url = new URL(connectionUrl);
+if (config.use_env_variable && process.env[config.use_env_variable]) {
+  // Production (Vercel): koneksi memakai connection string dari env var.
+  const url = new URL(process.env[config.use_env_variable]);
 
   url.searchParams.delete("sslmode");
 
@@ -30,11 +29,25 @@ if (config.use_env_variable) {
     }
   });
 } else {
+  // Fallback ke DB_* agar module tidak crash saat env var production belum di-set.
+  // Error koneksi akan ditangani saat request oleh auth/db middleware.
+  if (config.use_env_variable) {
+    console.error(`[DB] Environment variable ${config.use_env_variable} belum di-set, fallback ke DB_* variables.`);
+  }
+
   sequelize = new Sequelize(
-    config.database, 
-    config.username, 
-    config.password, 
-    config
+    config.database || process.env.DB_NAME,
+    config.username || process.env.DB_USER,
+    config.password || process.env.DB_PASS,
+    {
+      ...config,
+      host: config.host || process.env.DB_HOST,
+      port: config.port || process.env.DB_PORT || 5432,
+      dialect: config.dialect || process.env.DB_DIALECT || "postgres",
+      dialectOptions: config.use_env_variable
+        ? { ssl: { require: true, rejectUnauthorized: false } }
+        : config.dialectOptions
+    }
   );
 }
 

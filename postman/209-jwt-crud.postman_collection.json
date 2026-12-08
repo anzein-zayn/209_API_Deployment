@@ -1,0 +1,318 @@
+{
+  "info": {
+    "name": "209 JWT - CRUD Komik API",
+    "description": "Postman collection untuk menguji register/login (JWT) dan CRUD endpoint /api/komik.\n\nCara pakai:\n1. Import collection ini ke Postman.\n2. Jalankan berurutan: 01 Register -> 02 Login -> 03 Create -> 04 Get All -> 05 Get By Id -> 06 Update -> 07 Delete -> 08 Verify Deleted.\n3. Token dan komikId diisi otomatis oleh test script.\n\nBase URL: https://209-api-deployment.vercel.app/api",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://209-api-deployment.vercel.app/api" },
+    { "key": "token", "value": "" },
+    { "key": "komikId", "value": "" },
+    { "key": "testEmail", "value": "postman_{{$timestamp}}@example.com" },
+    { "key": "password", "value": "Password123!" }
+  ],
+  "item": [
+    {
+      "name": "01 Auth",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response punya message sukses', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.message).to.eql('User registered successfully');",
+                  "    pm.expect(json.user).to.have.property('id');",
+                  "});",
+                  "pm.collectionVariables.set('testEmail', pm.collectionVariables.get('testEmail'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/register", "host": ["{{baseUrl}}"], "path": ["register"] }
+          }
+        },
+        {
+          "name": "Login (dapat JWT token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Token JWT diterima', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('token');",
+                  "    pm.expect(json.token.split('.').length).to.eql(3);",
+                  "    pm.collectionVariables.set('token', json.token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/login", "host": ["{{baseUrl}}"], "path": ["login"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 CRUD Komik",
+      "item": [
+        {
+          "name": "CREATE - Tambah Komik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Data komik valid', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('title');",
+                  "    pm.expect(json).to.have.property('author');",
+                  "    pm.expect(json).to.have.property('id');",
+                  "    pm.collectionVariables.set('komikId', json.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Komik Postman {{$timestamp}}\",\n  \"description\": \"Dibuat dari Postman collection\",\n  \"author\": \"Postman\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/komik", "host": ["{{baseUrl}}"], "path": ["komik"] }
+          }
+        },
+        {
+          "name": "READ - Get Semua Komik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response berupa array', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/komik", "host": ["{{baseUrl}}"], "path": ["komik"] }
+          }
+        },
+        {
+          "name": "READ - Get Komik By Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Id sesuai', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(String(json.id)).to.eql(String(pm.collectionVariables.get('komikId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/komik/{{komikId}}", "host": ["{{baseUrl}}"], "path": ["komik", "{{komikId}}"] }
+          }
+        },
+        {
+          "name": "UPDATE - Ubah Komik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Perubahan tersimpan', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.title).to.include('Terupdate');",
+                  "    pm.expect(json.author).to.eql('Postman Update');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Komik Terupdate {{$timestamp}}\",\n  \"description\": \"Diupdate dari Postman\",\n  \"author\": \"Postman Update\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/komik/{{komikId}}", "host": ["{{baseUrl}}"], "path": ["komik", "{{komikId}}"] }
+          }
+        },
+        {
+          "name": "DELETE - Hapus Komik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Pesan hapus sukses', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Komik deleted successfully.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/komik/{{komikId}}", "host": ["{{baseUrl}}"], "path": ["komik", "{{komikId}}"] }
+          }
+        },
+        {
+          "name": "VERIFY - Komik sudah terhapus (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/komik/{{komikId}}", "host": ["{{baseUrl}}"], "path": ["komik", "{{komikId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Negative Tests",
+      "item": [
+        {
+          "name": "CREATE tanpa token (harus 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tanpa token\",\n  \"description\": \"Harus ditolak\",\n  \"author\": \"Postman\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/komik", "host": ["{{baseUrl}}"], "path": ["komik"] }
+          }
+        },
+        {
+          "name": "CREATE token invalid (harus 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer token.tidak.valid" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Token invalid\",\n  \"description\": \"Harus ditolak\",\n  \"author\": \"Postman\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/komik", "host": ["{{baseUrl}}"], "path": ["komik"] }
+          }
+        },
+        {
+          "name": "Login password salah (harus 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"salahpassword\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/login", "host": ["{{baseUrl}}"], "path": ["login"] }
+          }
+        }
+      ]
+    }
+  ]
+}

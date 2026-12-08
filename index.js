@@ -29,13 +29,17 @@ app.use(async (req, res, next) => {
 
         databasePromise = null;
 
-        return res.status(500).json({ error: 'Database initialization failed' });
+        return res.status(500).json({
+            error: 'Database initialization failed',
+            hint: 'Set env var POSTGRES_URL (production) atau DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS (development) di Vercel.'
+        });
     }
 });
 
 app.use("/api", require("./routes/api"));
 
-if (require.main === module) {
+// Di Vercel koneksi dilakukan lazily oleh middleware di atas, bukan saat module load.
+if (require.main === module && !process.env.VERCEL) {
     databasePromise = connectDatabase();
     databasePromise
         .then(() => {

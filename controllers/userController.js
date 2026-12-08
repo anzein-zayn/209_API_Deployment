@@ -1,8 +1,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const db = require("../models");
-
-const JWT_SECRET = process.env.JWT_SECRET || "secret_key_praktikum";
+const JWT_SECRET = require("../config/jwt");
 
 async function register(req, res) {
   const { email, password } = req.body;
