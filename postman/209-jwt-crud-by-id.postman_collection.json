@@ -1,0 +1,240 @@
+{
+  "info": {
+    "name": "209 JWT - CRUD by ID",
+    "description": "Test CRUD dengan pola URL eksplisit per-ID seperti /api/komik/1.\n\nSetiap operasi diverifikasi memakai GET by ID:\n1. CREATE -> GET by ID (data awal)\n2. UPDATE by ID -> GET by ID (data berubah)\n3. DELETE by ID -> GET by ID (404)\n\nID diisi otomatis dari response CREATE ke variable `id`, jadi URL hasil akhirnya seperti https://209-api-deployment.vercel.app/api/komik/4.\nToken JWT diisi otomatis dari Login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://209-api-deployment.vercel.app/api" },
+    { "key": "id", "value": "" },
+    { "key": "token", "value": "" },
+    { "key": "testEmail", "value": "postman_user@example.com" },
+    { "key": "password", "value": "Password123!" }
+  ],
+  "item": [
+    {
+      "name": "01 Register User",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('testEmail', 'postman_' + Date.now() + '@example.com');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+              "pm.test('User berhasil dibuat', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.message).to.eql('User registered successfully');",
+              "    pm.expect(json.user).to.have.property('id');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": { "raw": "{{baseUrl}}/register", "host": ["{{baseUrl}}"], "path": ["register"] }
+      }
+    },
+    {
+      "name": "02 Login (dapat JWT token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Token JWT diterima', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json).to.have.property('token');",
+              "    pm.collectionVariables.set('token', json.token);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": { "raw": "{{baseUrl}}/login", "host": ["{{baseUrl}}"], "path": ["login"] }
+      }
+    },
+    {
+      "name": "03 CREATE - POST /komik",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+              "pm.test('Simpan ID untuk GET by ID', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json).to.have.property('id');",
+              "    pm.collectionVariables.set('id', json.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Komik Awal\",\n  \"description\": \"Data awal sebelum diupdate\",\n  \"author\": \"Penulis Awal\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": { "raw": "{{baseUrl}}/komik", "host": ["{{baseUrl}}"], "path": ["komik"] }
+      }
+    },
+    {
+      "name": "04 READ by ID - GET /komik/{{id}} (data awal)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Get by ID mengembalikan data yang benar', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(String(json.id)).to.eql(String(pm.collectionVariables.get('id')));",
+              "    pm.expect(json.title).to.eql('Komik Awal');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/komik/{{id}}", "host": ["{{baseUrl}}"], "path": ["komik", "{{id}}"] }
+      }
+    },
+    {
+      "name": "05 UPDATE by ID - PUT /komik/{{id}}",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Update berhasil', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.title).to.eql('Rumbling');",
+              "    pm.expect(json.author).to.eql('Eren Yeager');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Rumbling\",\n  \"description\": \"Pembantainan di satu pulai\",\n  \"author\": \"Eren Yeager\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": { "raw": "{{baseUrl}}/komik/{{id}}", "host": ["{{baseUrl}}"], "path": ["komik", "{{id}}"] }
+      }
+    },
+    {
+      "name": "06 READ by ID - GET /komik/{{id}} (setelah update)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('GET by ID menampilkan data terupdate', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.title).to.eql('Rumbling');",
+              "    pm.expect(json.description).to.eql('Pembantainan di satu pulai');",
+              "    pm.expect(json.author).to.eql('Eren Yeager');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/komik/{{id}}", "host": ["{{baseUrl}}"], "path": ["komik", "{{id}}"] }
+      }
+    },
+    {
+      "name": "07 DELETE by ID - DELETE /komik/{{id}}",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "pm.test('Pesan hapus sukses', function () {",
+              "    pm.expect(pm.response.json().message).to.eql('Komik deleted successfully.');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "{{baseUrl}}/komik/{{id}}", "host": ["{{baseUrl}}"], "path": ["komik", "{{id}}"] }
+      }
+    },
+    {
+      "name": "08 READ by ID - GET /komik/{{id}} (setelah delete, 404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404 Not Found', function () { pm.response.to.have.status(404); });",
+              "pm.test('Data sudah terhapus', function () {",
+              "    pm.expect(pm.response.json().error).to.eql('Komik not found.');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/komik/{{id}}", "host": ["{{baseUrl}}"], "path": ["komik", "{{id}}"] }
+      }
+    }
+  ]
+}

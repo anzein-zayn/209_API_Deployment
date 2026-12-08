@@ -17,6 +17,16 @@
    - `testEmail` di-set oleh **pre-request script** pada Register (email unik per run), lalu dipakai bersama oleh Register dan Login.
    - `token` di-set oleh test script Login; `komikId` di-set oleh test script CREATE.
 
+## Collection CRUD by ID
+
+File `209-jwt-crud-by-id.postman_collection.json` memakai pola URL eksplisit per-ID seperti `/api/komik/1` (sesuai contoh screenshot Anda). Berisi 8 request:
+
+1. Register → 2. Login (token) → 3. CREATE `/komik` → 4. GET by ID (data awal) → 5. PUT by ID → 6. GET by ID (setelah update) → 7. DELETE by ID → 8. GET by ID (404).
+
+Variable `id` diisi otomatis dari response CREATE, jadi GET/PUT/DELETE/verifikasi semuanya memakai ID yang sama, mis. `/api/komik/5`. Hasil runner: **16 tests, 16 passed, 0 failed, 0 errors**.
+
+Screenshot hasil di `screenshots/04-crud-by-id-run.png` dan `screenshots/05-update-by-id.png`.
+
 ## Hasil test terhadap deployment (sebelum perbaikan)
 
 Semua request, termasuk `GET /` yang seharusnya 404, mengembalikan:
