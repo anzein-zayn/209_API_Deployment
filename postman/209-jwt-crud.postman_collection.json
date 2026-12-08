@@ -8,7 +8,7 @@
     { "key": "baseUrl", "value": "https://209-api-deployment.vercel.app/api" },
     { "key": "token", "value": "" },
     { "key": "komikId", "value": "" },
-    { "key": "testEmail", "value": "postman_{{$timestamp}}@example.com" },
+    { "key": "testEmail", "value": "postman_user@example.com" },
     { "key": "password", "value": "Password123!" }
   ],
   "item": [
@@ -19,6 +19,16 @@
           "name": "Register User",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Email unik per run, dipakai bersama oleh Register dan Login",
+                  "pm.collectionVariables.set('testEmail', 'postman_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -28,8 +38,7 @@
                   "    var json = pm.response.json();",
                   "    pm.expect(json.message).to.eql('User registered successfully');",
                   "    pm.expect(json.user).to.have.property('id');",
-                  "});",
-                  "pm.collectionVariables.set('testEmail', pm.collectionVariables.get('testEmail'));"
+                  "});"
                 ]
               }
             }

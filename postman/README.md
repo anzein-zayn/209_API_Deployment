@@ -14,6 +14,8 @@
    8. `02 CRUD Komik / VERIFY` → status **404** (data sudah terhapus)
    9. Folder `03 Negative Tests` → semuanya harus **401**
 3. Collection variables otomatis terisi: `baseUrl`, `token`, `komikId`, `testEmail`, `password`.
+   - `testEmail` di-set oleh **pre-request script** pada Register (email unik per run), lalu dipakai bersama oleh Register dan Login.
+   - `token` di-set oleh test script Login; `komikId` di-set oleh test script CREATE.
 
 ## Hasil test terhadap deployment (sebelum perbaikan)
 
